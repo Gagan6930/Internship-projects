@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temperature Converter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .program-card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+            max-width: 400px;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        .program-card:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+
+<body class="p-8">
+    <div class="program-card">
+        <h2 class="text-3xl font-bold mb-6 text-center text-gray-800">Temperature Converter</h2>
+        <div class="space-y-6">
+            <div>
+                <label for="celsius" class="block text-gray-700 font-medium mb-2">Celsius</label>
+                <input type="number" id="celsius" placeholder="Enter Celsius"
+                    class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <label for="fahrenheit" class="block text-gray-700 font-medium mb-2">Fahrenheit</label>
+                <input type="number" id="fahrenheit" placeholder="Enter Fahrenheit"
+                    class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <label for="kelvin" class="block text-gray-700 font-medium mb-2">Kelvin</label>
+                <input type="number" id="kelvin" placeholder="Enter Kelvin"
+                    class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === Temperature Converter Logic ===
+        const celsiusInput = document.getElementById('celsius');
+        const fahrenheitInput = document.getElementById('fahrenheit');
+        const kelvinInput = document.getElementById('kelvin');
+
+        celsiusInput.addEventListener('input', () => {
+            const celsius = parseFloat(celsiusInput.value);
+            if (!isNaN(celsius)) {
+                fahrenheitInput.value = (celsius * 9 / 5 + 32).toFixed(2);
+                kelvinInput.value = (celsius + 273.15).toFixed(2);
+            } else {
+                fahrenheitInput.value = '';
+                kelvinInput.value = '';
+            }
+        });
+
+        fahrenheitInput.addEventListener('input', () => {
+            const fahrenheit = parseFloat(fahrenheitInput.value);
+            if (!isNaN(fahrenheit)) {
+                celsiusInput.value = ((fahrenheit - 32) * 5 / 9).toFixed(2);
+                kelvinInput.value = (((fahrenheit - 32) * 5 / 9) + 273.15).toFixed(2);
+            } else {
+                celsiusInput.value = '';
+                kelvinInput.value = '';
+            }
+        });
+
+        kelvinInput.addEventListener('input', () => {
+            const kelvin = parseFloat(kelvinInput.value);
+            if (!isNaN(kelvin)) {
+                celsiusInput.value = (kelvin - 273.15).toFixed(2);
+                fahrenheitInput.value = ((kelvin - 273.15) * 9 / 5 + 32).toFixed(2);
+            } else {
+                celsiusInput.value = '';
+                fahrenheitInput.value = '';
+            }
+        });
+    </script>
+</body>
+
+</html>

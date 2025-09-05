@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sudoku Solver — Single File (HTML + JS)</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            /* slate-900 */
+            --panel: #111827;
+            /* gray-900 */
+            --subpanel: #0b1220;
+            /* custom deep */
+            --text: #e5e7eb;
+            /* gray-200 */
+            --muted: #94a3b8;
+            /* slate-400 */
+            --accent: #22c55e;
+            /* green-500 */
+            --warn: #f59e0b;
+            /* amber-500 */
+            --err: #ef4444;
+            /* red-500 */
+            --ring: #3b82f6;
+            /* blue-500 */
+            --cell-size: 48px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            background: radial-gradient(1000px 600px at 20% -10%, #1f2937 0%, var(--bg) 40%) no-repeat,
+                radial-gradient(900px 700px at 120% 10%, #0b2447 0%, var(--bg) 30%) no-repeat,
+                var(--bg);
+            color: var(--text);
+            font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            display: grid;
+            place-items: start center;
+            gap: 20px;
+        }
+
+        .wrap {
+            width: min(980px, 95vw);
+            display: grid;
+            gap: 16px;
+        }
+
+        header {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 0.3px;
+        }
+
+        .sub {
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .board {
+            background: linear-gradient(180deg, var(--panel), var(--subpanel));
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(9, var(--cell-size));
+            grid-template-rows: repeat(9, var(--cell-size));
+            gap: 0;
+            border: 2px solid #475569;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            border: 1px solid #334155;
+            background: #0b1220;
+            color: var(--text);
+            font-size: 22px;
+            text-align: center;
+            line-height: calc(var(--cell-size) - 2px);
+            outline: none;
+            transition: background 120ms, box-shadow 120ms;
+        }
+
+        .cell:focus {
+            background: #0f1a33;
+            box-shadow: inset 0 0 0 2px var(--ring);
+        }
+
+        /* Thicker borders for 3x3 subgrids */
+        .cell[data-subtop="true"] {
+            border-top: 3px solid #64748b;
+        }
+
+        .cell[data-subleft="true"] {
+            border-left: 3px solid #64748b;
+        }
+
+        .cell[data-subright="true"] {
+            border-right: 3px solid #64748b;
+        }
+
+        .cell[data-subbottom="true"] {
+            border-bottom: 3px solid #64748b;
+        }
+
+        .prefilled {
+            color: #cbd5e1;
+            font-weight: 700;
+        }
+
+        .error {
+            background: #2a0f18;
+            box-shadow: inset 0 0 0 2px var(--err);
+        }
+
+        .hint {
+            background: #0f2a18;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 14px;
+            color: var(--muted);
+            padding: 10px 12px;
+            background: #0b1220;
+            border: 1px solid #1f2937;
+            border-radius: 12px;
+        }
+
+        .status b {
+            color: var(--text);
+        }
+
+        .btns {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            cursor: pointer;
+            border: 1px solid #1f2937;
+            background: #0b1220;
+            color: var(--text);
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: transform 80ms, background 120ms, box-shadow 120ms, border-color 120ms;
+        }
+
+        button:hover {
+            background: #0e1627;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .primary {
+            background: linear-gradient(180deg, #14532d, #0f3d24);
+            border-color: #134e4a;
+        }
+
+        .primary:hover {
+            background: linear-gradient(180deg, #166534, #0f3d24);
+        }
+
+        .warn {
+            border-color: #78350f;
+            background: linear-gradient(180deg, #78350f22, #451a0a66);
+        }
+
+        .danger {
+            border-color: #7f1d1d;
+            background: linear-gradient(180deg, #7f1d1d22, #450a0a66);
+        }
+
+        .io {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        textarea,
+        input[type="text"].line {
+            width: 100%;
+            border-radius: 12px;
+            padding: 10px 12px;
+            border: 1px solid #1f2937;
+            background: #0b1220;
+            color: var(--text);
+            resize: vertical;
+            min-height: 80px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        small.kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: #111827;
+            padding: 2px 6px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            color: #cbd5e1;
+        }
+
+        footer {
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>Sudoku Solver</h1>
+                <div class="sub">Enter a 9×9 puzzle (leave blanks empty) and click <b>Solve</b>. Uses classic
+                    backtracking with constraint checks.</div>
+            </div>
+            <div class="btns">
+                <button id="btnExample" class="warn">Load Example</button>
+                <button id="btnValidate">Validate</button>
+                <button id="btnClear" class="danger">Clear</button>
+                <button id="btnSolve" class="primary">Solve</button>
+            </div>
+        </header>
+
+        <section class="board">
+            <div id="grid" class="grid" aria-label="Sudoku input grid"></div>
+        </section>
+
+        <section class="io">
+            <details>
+                <summary>Optional: paste/export as a single line (<small class="kbd">81 chars</small>) or 9 lines
+                </summary>
+                <textarea id="bulk" placeholder="Examples:
+• Single line (81 chars, 0 or . for blanks):
+530070000600195000098000060800060003400803001700020006060000280000419005000080079
+• Nine lines:
+53. .7. ...
+6.. 195 ...
+.98 ... .6.
+8.. .6. ..3
+4.. 8.3 ..1
+7.. .2. ..6
+.6. ... 28.
+... 419 ...
+... .8. .79
+"></textarea>
+                <div class="btns">
+                    <button id="btnImport">Import to Grid</button>
+                    <button id="btnExport">Export from Grid</button>
+                </div>
+            </details>
+            <div class="status" id="status">Ready.</div>
+        </section>
+
+        <footer>Tip: Use number keys to fill cells; non-digits are ignored. Hold <small class="kbd">Backspace</small> to
+            clear.</footer>
+    </div>
+
+    <script>
+        (() => {
+            "use strict";
+
+            // --- Utilities ---
+            const G = 9;
+            const gridEl = document.getElementById("grid");
+            const statusEl = document.getElementById("status");
+            const bulkEl = document.getElementById("bulk");
+
+            function isDigit1to9(ch) { return /^[1-9]$/.test(ch); }
+
+            // Build input grid
+            const cells = [];
+            for (let r = 0; r < G; r++) {
+                for (let c = 0; c < G; c++) {
+                    const input = document.createElement("input");
+                    input.type = "text";
+                    input.inputMode = "numeric";
+                    input.autocomplete = "off";
+                    input.maxLength = 1;
+                    input.className = "cell";
+                    input.dataset.row = r;
+                    input.dataset.col = c;
+
+                    // Add thick borders for 3x3 subgrids
+                    if (r % 3 === 0) input.dataset.subtop = "true";
+                    if (c % 3 === 0) input.dataset.subleft = "true";
+                    if (r % 3 === 2) input.dataset.subbottom = "true";
+                    if (c % 3 === 2) input.dataset.subright = "true";
+
+                    // Sanitize input to digits 1-9
+                    input.addEventListener("beforeinput", (e) => {
+                        if (e.data && !isDigit1to9(e.data)) {
+                            e.preventDefault();
+                        }
+                    });
+                    input.addEventListener("input", () => {
+                        const v = input.value.trim();
+                        if (!isDigit1to9(v)) input.value = "";
+                        input.classList.remove("error", "hint", "prefilled");
+                        setStatus("Ready.");
+                    });
+
+                    cells.push(input);
+                    gridEl.appendChild(input);
+                }
+            }
+
+            function setStatus(msg, tone = "info") {
+                statusEl.textContent = msg;
+                statusEl.style.borderColor =
+                    tone === "ok" ? "#14532d" : tone === "warn" ? "#78350f" : tone === "err" ? "#7f1d1d" : "#1f2937";
+            }
+
+            function getGrid() {
+                const grid = Array.from({ length: G }, () => Array(G).fill(0));
+                for (const el of cells) {
+                    const r = +el.dataset.row, c = +el.dataset.col;
+                    const v = el.value.trim();
+                    grid[r][c] = isDigit1to9(v) ? +v : 0;
+                }
+                return grid;
+            }
+
+            function setGrid(grid, { markPrefilled = false } = {}) {
+                for (const el of cells) {
+                    const r = +el.dataset.row, c = +el.dataset.col;
+                    const v = grid[r][c] || "";
+                    el.value = v ? String(v) : "";
+                    el.classList.remove("error", "hint");
+                    if (markPrefilled && v) el.classList.add("prefilled");
+                    else el.classList.remove("prefilled");
+                }
+            }
+
+            // Validation helpers
+            function isValidPlacement(grid, row, col, val) {
+                for (let i = 0; i < G; i++) {
+                    if (grid[row][i] === val && i !== col) return false;
+                    if (grid[i][col] === val && i !== row) return false;
+                }
+                const rs = Math.floor(row / 3) * 3;
+                const cs = Math.floor(col / 3) * 3;
+                for (let r = rs; r < rs + 3; r++) {
+                    for (let c = cs; c < cs + 3; c++) {
+                        if ((r !== row || c !== col) && grid[r][c] === val) return false;
+                    }
+                }
+                return true;
+            }
+
+            function findEmpty(grid) {
+                for (let r = 0; r < G; r++) {
+                    for (let c = 0; c < G; c++) {
+                        if (grid[r][c] === 0) return [r, c];
+                    }
+                }
+                return null;
+            }
+
+            function solve(grid) {
+                const emptyPos = findEmpty(grid);
+                if (!emptyPos) return true;
+
+                const [row, col] = emptyPos;
+                for (let num = 1; num <= 9; num++) {
+                    if (isValidPlacement(grid, row, col, num)) {
+                        grid[row][col] = num;
+                        if (solve(grid)) return true;
+                        grid[row][col] = 0; // Backtrack
+                    }
+                }
+                return false;
+            }
+
+            function validate() {
+                const grid = getGrid();
+                for (let r = 0; r < G; r++) {
+                    for (let c = 0; c < G; c++) {
+                        const val = grid[r][c];
+                        if (val !== 0) {
+                            if (!isValidPlacement(grid, r, c, val)) {
+                                cells[r * G + c].classList.add("error");
+                                setStatus(`Invalid puzzle: The number ${val} in row ${r + 1}, column ${c + 1} is a duplicate.`, "err");
+                                return false;
+                            }
+                        }
+                    }
+                }
+                setStatus("Puzzle is valid!", "ok");
+                return true;
+            }
+
+            // --- Button Handlers ---
+            document.getElementById("btnSolve").addEventListener("click", () => {
+                setStatus("Solving...", "info");
+                const grid = getGrid();
+                if (solve(grid)) {
+                    setGrid(grid);
+                    setStatus("Puzzle solved!", "ok");
+                } else {
+                    setStatus("Puzzle could not be solved. Check your input.", "err");
+                }
+            });
+
+            document.getElementById("btnClear").addEventListener("click", () => {
+                setGrid(Array.from({ length: G }, () => Array(G).fill(0)));
+                setStatus("Grid cleared.", "info");
+            });
+
+            document.getElementById("btnValidate").addEventListener("click", () => {
+                validate();
+            });
+
+            document.getElementById("btnExample").addEventListener("click", () => {
+                const example = [
+                    [5, 3, 0, 0, 7, 0, 0, 0, 0],
+                    [6, 0, 0, 1, 9, 5, 0, 0, 0],
+                    [0, 9, 8, 0, 0, 0, 0, 6, 0],
+                    [8, 0, 0, 0, 6, 0, 0, 0, 3],
+                    [4, 0, 0, 8, 0, 3, 0, 0, 1],
+                    [7, 0, 0, 0, 2, 0, 0, 0, 6],
+                    [0, 6, 0, 0, 0, 0, 2, 8, 0],
+                    [0, 0, 0, 4, 1, 9, 0, 0, 5],
+                    [0, 0, 0, 0, 8, 0, 0, 7, 9],
+                ];
+                setGrid(example, { markPrefilled: true });
+                setStatus("Example puzzle loaded.", "info");
+            });
+
+            document.getElementById("btnImport").addEventListener("click", () => {
+                try {
+                    const text = bulkEl.value.trim().replace(/\s/g, '');
+                    const lines = text.split(/\n/);
+                    let newGrid;
+
+                    if (lines.length === 9) {
+                        newGrid = lines.map(line =>
+                            line.trim().replace(/[\.0]/g, '0').split('').map(Number)
+                        );
+                    } else if (lines.length === 1 && lines[0].length === 81) {
+                        const singleLine = lines[0].replace(/[\.0]/g, '0');
+                        newGrid = [];
+                        for (let r = 0; r < G; r++) {
+                            newGrid.push(singleLine.slice(r * G, (r + 1) * G).split('').map(Number));
+                        }
+                    } else {
+                        throw new Error("Invalid format. Please use a single 81-character line or 9 separate lines.");
+                    }
+
+                    // Basic validation
+                    if (!newGrid || newGrid.some(row => row.some(isNaN))) {
+                        throw new Error("Invalid characters in input. Only numbers 1-9, or 0/. for blanks are allowed.");
+                    }
+
+                    setGrid(newGrid, { markPrefilled: true });
+                    setStatus("Puzzle imported successfully.", "ok");
+
+                } catch (e) {
+                    setStatus(`Import failed: ${e.message}`, "err");
+                }
+            });
+
+            document.getElementById("btnExport").addEventListener("click", () => {
+                const grid = getGrid(); ac
+                const flatGrid = grid.flat().map(v => v === 0 ? '.' : String(v)).join('');
+                bulkEl.value = flatGrid;
+                bulkEl.focus();
+                bulkEl.select();
+                setStatus("Grid exported as a single line.", "ok");
+            });
+        })();
+    </script>
+</body>
+
+</html>
